@@ -201,8 +201,10 @@ az webapp create --resource-group YOUR_RG --plan YOUR_PLAN --name YOUR_APP --run
 # 4. Configure App
 .\setup-azure-config.ps1 -ResourceGroup YOUR_RG -AppName YOUR_APP -SqlConnectionString "YOUR_CONNECTION_STRING"
 
-# 5. Deploy
-.\deploy-to-azure.ps1 -ResourceGroup YOUR_RG -AppName YOUR_APP
+# 5. Deploy (from the repo root; set $SCM_URL in deploy-backend.ps1 first)
+cd ..
+.\build-backend.ps1
+.\deploy-backend.ps1
 ```
 
 ## Quick Reference

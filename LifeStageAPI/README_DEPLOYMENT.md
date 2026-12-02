@@ -29,7 +29,7 @@
 |------|---------|
 | `setup-azure-config.ps1` | Automated configuration setup |
 | `diagnose-azure.ps1` | Diagnostic tool for troubleshooting |
-| `deploy-to-azure.ps1` | Alternative deployment method |
+| `../build-backend.ps1` + `../deploy-backend.ps1` | Build and deploy (Kudu zipdeploy) |
 | `AZURE_CONFIGURATION.md` | Complete configuration guide |
 | `AZURE_DEPLOYMENT.md` | Deployment instructions |
 | `TROUBLESHOOTING_500.30.md` | Fix common errors |
@@ -48,10 +48,10 @@
   -AppName "your-app-name" `
   -SqlConnectionString "Server=tcp:..."
 
-# 3. Deploy
-.\deploy-to-azure.ps1 `
-  -ResourceGroup "your-rg" `
-  -AppName "your-app-name"
+# 3. Deploy (from the repo root; set $SCM_URL in deploy-backend.ps1 first)
+cd ..
+.\build-backend.ps1
+.\deploy-backend.ps1
 ```
 
 ### Option 2: Manual Setup

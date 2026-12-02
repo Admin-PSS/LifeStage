@@ -18,16 +18,23 @@ public interface IEmailService
 
 public class EmailService : IEmailService
 {
-    private readonly EmailClient _client;
+    private readonly EmailClient? _client;   // null → dev mode: log instead of send
+    private readonly ILogger<EmailService> _logger;
     private readonly string _fromAddress;
     private readonly string _appBaseUrl;
 
-    public EmailService(IConfiguration config)
+    public EmailService(IConfiguration config, IHostEnvironment env, ILogger<EmailService> logger)
     {
-        var connStr = config["Azure:EmailConnectionString"]
-            ?? throw new InvalidOperationException("Azure:EmailConnectionString is not configured.");
+        _logger = logger;
+        var connStr = config["Azure:EmailConnectionString"];
 
-        _client      = new EmailClient(connStr);
+        if (!string.IsNullOrWhiteSpace(connStr))
+            _client = new EmailClient(connStr);
+        else if (!env.IsDevelopment())
+            throw new InvalidOperationException("Azure:EmailConnectionString is not configured.");
+        // else: Development without ACS — emails are written to the log (see SendAsync)
+
+        _fromAddress = config["Azure:EmailFrom"] ?? "donotreply@lifestage.app";
         _fromAddress = config["Azure:EmailFrom"] ?? "donotreply@lifestage.app";
         _appBaseUrl  = config["App:BaseUrl"]     ?? "https://lifestage.app";
     }
@@ -59,7 +66,7 @@ public class EmailService : IEmailService
             footerNote: "You're receiving this because an account was created with this email address."
         );
 
-        await SendAsync(toEmail, toName, "Confirm your LifeStage email address 🎭", html);
+        await SendAsync(toEmail, toName, "Confirm your LifeStage email address 🎭", html, confirmationLink);
     }
 
     // ── Password reset email ───────────────────────────────────────────────────
@@ -89,7 +96,7 @@ public class EmailService : IEmailService
             footerNote: "You're receiving this because a password reset was requested for your account."
         );
 
-        await SendAsync(toEmail, toName, "Reset your LifeStage password", html);
+        await SendAsync(toEmail, toName, "Reset your LifeStage password", html, resetLink);
     }
 
     // ── Welcome email (after confirmation) ────────────────────────────────────
@@ -127,8 +134,16 @@ public class EmailService : IEmailService
     }
 
     // ── Internal helpers ───────────────────────────────────────────────────────
-    private async Task SendAsync(string toEmail, string toName, string subject, string htmlBody)
+    private async Task SendAsync(string toEmail, string toName, string subject, string htmlBody, string? link = null)
     {
+        if (_client is null)
+        {
+            _logger.LogWarning(
+                "[DEV EMAIL — not sent, ACS not configured] To: {To} | Subject: {Subject} | Link: {Link}",
+                toEmail, subject, link ?? "(none)");
+            return;
+        }
+
         var message = new EmailMessage(
             senderAddress: _fromAddress,
             recipients: new EmailRecipients(new[] { new EmailAddress(toEmail, toName) }),

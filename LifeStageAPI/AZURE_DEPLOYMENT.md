@@ -8,7 +8,9 @@
 
 2. **Deploy:**
  ```powershell
-   .\deploy-to-azure.ps1 -ResourceGroup "your-resource-group" -AppName "your-app-name"
+   # From the repo root. First set $SCM_URL in deploy-backend.ps1 to your app's SCM endpoint.
+   .\build-backend.ps1
+   .\deploy-backend.ps1
    ```
 
 ## Option 2: Deploy using Visual Studio
